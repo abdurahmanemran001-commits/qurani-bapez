@@ -74,7 +74,7 @@ jobs:
           test -f salah-places-data.js && cp salah-places-data.js dist/
           test -f salah-settings.js && cp salah-settings.js dist/
           test -f salah-themes.js && cp salah-themes.js dist/
-          cp privacy.html donate.js donate-data.json home-cover.js cover.jpg icon-180.png icon-192.png icon-512.png dist/
+          cp privacy.html download.html donate.js donate-data.json home-cover.js cover.jpg icon-180.png icon-192.png icon-512.png dist/
           if [ -d madani-timing ]; then cp -r madani-timing dist/; fi
           bash tools/assemble_web.sh dist
           mkdir -p dist/mushaf/reciters; if ls reciter-photos/*.jpg >/dev/null 2>&1; then cp reciter-photos/*.jpg dist/mushaf/reciters/; fi

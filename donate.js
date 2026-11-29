@@ -49,7 +49,7 @@
     load().then(render);
   };
   // Google Play policy: set to false if the app is NOT published on Google Play.
-  var HIDE_IN_APP = true;
+  var HIDE_IN_APP = false;
   function native() { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); } catch (e) { return false; } }
   function inject() {
     if (HIDE_IN_APP && native()) { var o = document.querySelector('.donate-choice'); if (o) o.remove(); return; }

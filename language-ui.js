@@ -223,7 +223,7 @@ window.LANG_EXTRA = window.LANG_EXTRA || { ar: {}, en: {} };
   document.head.appendChild(hcv);
 
   var dn = document.createElement('script');
-  dn.src = 'donate.js?v=2';
+  dn.src = 'donate.js?v=3';
   dn.async = true;
   document.head.appendChild(dn);
 

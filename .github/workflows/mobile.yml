@@ -39,6 +39,12 @@ jobs:
             grep -q "android.permission.$P" "$M" || sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\" />\n    <application#" "$M"
           done
           grep -n "uses-permission" "$M"
+      - name: Stable signing key + version (so updates install over old versions)
+        run: |
+          mkdir -p ~/.android && cp mobile/debug.keystore ~/.android/debug.keystore
+          G=mobile/android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode $((1000 + ${{ github.run_number }}))/; s/versionName \"[^\"]*\"/versionName \"1.2.${{ github.run_number }}\"/" "$G"
+          grep -n "versionCode\|versionName" "$G"
       - name: Build APK
         working-directory: mobile/android
         run: |
