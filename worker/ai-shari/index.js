@@ -259,7 +259,7 @@ export default {
       if (url.pathname === '/expand') {
         const rl = body.quiz === true ? await limitWin(env, ip, 'qx8', Number(env.QUIZ_LIMIT || 50) * 3, 28800) : await limit(env, ip);
         if (!rl.ok) return json({ error: 'rate', message: body.quiz === true ? MSG_QUIZ : MSG_RATE, resetIn: rl.resetIn }, 429);
-        const out = await gemini(env, EXPAND_PROMPT, JSON.stringify({ question: q }), 300, env.FAST_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash');
+        const out = await geminiCached(env, EXPAND_PROMPT, JSON.stringify({ question: q }), 300, env.FAST_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash');
         const cat = ['general', 'personal_fatwa', 'not_islamic', 'harmful'].includes(out.category) ? out.category : 'general';
         if (cat !== 'general' && cat !== 'personal_fatwa') return json({ category: cat, refusal: REFUSALS[cat], remaining: rl.remaining });
         const kws = Array.isArray(out.keywords) ? out.keywords.filter(k => typeof k === 'string').slice(0, 10).map(k => k.slice(0, 40)) : [];
@@ -303,7 +303,7 @@ export default {
         if (!clean.length) return json({ answerable: false, answer: '', cites: [], scholar: true, general: false });
         const full = body.detail === 'full';
         const sys = answerPrompt(body.lang) + (full ? '' : '\nOVERRIDE LENGTH: be concise and fast. 200-300 words total. Sections only: "وەڵامی کورت:", "ڕوونکردنەوە:" (one or two short paragraphs), "ڕای چوار مەزهەب:" (only for fiqh topics, one line per school), "خاڵە گرنگەکان:" (max 4 lines). Skip the other sections.');
-        const out = await gemini(env, sys, JSON.stringify({ question: q, passages: clean, personal_case: personal }), full ? 3500 : 1600, full ? null : (env.FAST_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash'));
+        const out = await geminiCached(env, sys, JSON.stringify({ question: q, passages: clean, personal_case: personal }), full ? 3500 : 1600, full ? null : (env.FAST_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash'));
         const ids = new Set(clean.map(p => p.id));
         const cites = (Array.isArray(out.cites) ? out.cites : []).filter(c => ids.has(c)).slice(0, 6);
         const answer = typeof out.answer === 'string' ? out.answer.trim().slice(0, 6000) : '';
@@ -325,7 +325,7 @@ export default {
           if (total > 26000) break;
           clean.push({ id: p.id, text: t });
         }
-        const out = await gemini(env, SAHABA_PROMPT, JSON.stringify({ question: q, passages: clean }), 4200, env.SAHABA_MODELS || null);
+        const out = await geminiCached(env, SAHABA_PROMPT, JSON.stringify({ question: q, passages: clean }), 4200, env.SAHABA_MODELS || null);
         if (out.offtopic === true) return json({ answerable: false, offtopic: true, answer: '', cites: [] });
         const ids = new Set(clean.map(p => p.id));
         const cites = (Array.isArray(out.cites) ? out.cites : []).filter(c => ids.has(c)).slice(0, 10);
@@ -365,6 +365,25 @@ export default {
 };
 
 /* ---------- Gemini ---------- */
+// Answer cache (Cloudflare Cache API, free): identical question + identical passages => reuse the answer for 7 days,
+// so repeated questions cost no Gemini quota. Only good (non-empty) answers are stored.
+async function geminiCached(env, system, userText, maxTokens, modelList) {
+  let cache = null, key = null;
+  try {
+    cache = caches.default;
+    const raw = new TextEncoder().encode(JSON.stringify([system, userText, maxTokens, modelList || '']));
+    const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw))).map(b => b.toString(16).padStart(2, '0')).join('');
+    key = new Request('https://cache.qurani-ai.internal/' + h);
+    const hit = await cache.match(key);
+    if (hit) return await hit.json();
+  } catch (e) { cache = null; }
+  const out = await gemini(env, system, userText, maxTokens, modelList);
+  try {
+    const good = out && (out.answerable === true || typeof out.category === 'string');
+    if (cache && key && good) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' } }));
+  } catch (e) { /* ignore */ }
+  return out;
+}
 async function gemini(env, system, userText, maxTokens, modelList) {
   const models = (modelList || env.MODELS || 'gemini-3.8-flash').split(',').map(s => s.trim()).filter(Boolean);
   let last = { status: 502, detail: 'no model' };
