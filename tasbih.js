@@ -204,6 +204,7 @@
       '#tasbih .tb-item .a{font-size:calc(var(--tb-hk,14px) + 3px)}',
       '#tasbih .tb-gear{border:1px solid #dce5e1;background:#fff;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;color:#364452}',
       '#tasbih .tb-head .l{display:flex;align-items:center;gap:8px}',
+      '#tasbih .tb-sethead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:inherit;padding-bottom:8px;margin-bottom:4px;font-weight:800}#tasbih .tb-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(120,120,120,.18);color:inherit;font-size:17px;line-height:1;cursor:pointer}',
       '#tasbih .tb-set{background:#fff;border:1px solid #dce5e1;border-radius:18px;padding:14px;margin-bottom:12px;text-align:right}',
       '#tasbih .tb-set b{display:block;font-size:13px;margin:10px 0 6px;color:#6d7975}',
       '#tasbih .tb-set b:first-child{margin-top:0}',
@@ -366,7 +367,7 @@
     if (!panelOpen) return '';
     var styles = STYLES;
     var swatch = { plain: '#f4f7f5', pattern: '#cfe6da', green: '#b9dcc9', night: '#1a2a4a', sand: '#e8d5a8' };
-    return '<div class="tb-set">' +
+    return '<div class="tb-set"><div class="tb-sethead"><span>⚙ ڕێکخستن</span><button type="button" class="tb-x" data-act="panel" aria-label="close">✕</button></div>' +
       '<b>قەبارەی نووسین</b><input type="range" min="1" max="5" step="1" value="' + S.size + '" data-range="size">' +
       '<b>شێوازی تەسبیح</b><div class="row">' + styles.map(function (s) { return chip('data-style', s[0], s[1], S.style === s[0]); }).join('') + '</div>' +
       '<b>ڕووکار</b><div class="row">' + chip('data-theme', 'light', '☀ ڕوون', S.theme === 'light') + chip('data-theme', 'dark', '🌙 تاریک', S.theme === 'dark') + '</div>' +
