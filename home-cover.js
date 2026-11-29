@@ -62,6 +62,13 @@
     var x = b.querySelector('.hc-soon'); if (!x) { x = document.createElement('i'); x.className = 'hc-soon'; x.style.cssText = 'position:absolute;top:8px;left:8px;font-style:normal;font-size:10.5px;background:#c6a15b;color:#fff;border-radius:8px;padding:2px 8px'; b.style.position = 'relative'; b.appendChild(x); }
     x.textContent = BADGE[lg()] || BADGE.en;
   }
-  var n = 0, iv = setInterval(function () { put(); arrange(); iosHint(); badge(); if (++n > 30) clearInterval(iv); }, 300);
+  function foot() {
+    var s = document.getElementById('startScreen'); if (!s || s.querySelector('.hc-foot')) return;
+    var L = { ckb: 'سیاسەتی نهێنیپارێزی', en: 'Privacy Policy', ar: 'سياسة الخصوصية' };
+    var a = document.createElement('a'); a.className = 'hc-foot'; a.href = 'privacy.html#' + lg(); a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = '🔒 ' + (L[lg()] || L.en); a.style.cssText = 'display:block;text-align:center;margin:14px 0 4px;font-size:12.5px;color:#5a7a6a;text-decoration:underline';
+    s.appendChild(a);
+  }
+  var n = 0, iv = setInterval(function () { put(); arrange(); iosHint(); badge(); foot(); if (++n > 30) clearInterval(iv); }, 300);
   document.addEventListener('DOMContentLoaded', put);
 })();
