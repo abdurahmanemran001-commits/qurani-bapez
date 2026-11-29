@@ -83,6 +83,7 @@
       '#seerahView .sr-search input{flex:1;border:1px solid #d0d8e8;border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit;background:#fff}',
       '#seerahView .sr-search button{border:0;background:#2c4a7c;color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}',
       '#seerahView .sr-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}',
+      '#seerahView .sr-tabs{display:flex;gap:6px;margin:0 0 12px;padding:4px;border-radius:14px;background:#eef2f9;position:sticky;top:0;z-index:2}#seerahView .sr-tab{flex:1;border:0;border-radius:10px;padding:8px 4px;background:transparent;color:#4a5a7a;font:inherit;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}#seerahView .sr-tab span{font-size:19px}#seerahView .sr-tab.on{background:#fff;color:#1e3a6e;font-weight:700;box-shadow:0 2px 8px rgba(30,58,110,.14)}#seerahView #siraAiEntry,#seerahView .sr-home-grid .sr-home-tile[data-act=gotoLib]{display:none!important}',
       '#seerahView .sr-chip{border:1px solid #d0d8e8;background:#fff;border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;color:#1a2744}',
       '#seerahView .sr-chip.on{background:#2c4a7c;color:#fff;border-color:#2c4a7c}',
       '#seerahView .sr-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}',
@@ -193,11 +194,18 @@
     var head = '<div class="sr-head"><div><h2>☪ ' + esc(title()) + '</h2><div class="sr-sub">' +
       (state.view === 'lib' || state.view === 'book' ? (BOOKS.length + ' کتێب · داگرتنی ئۆفلاین') : ('ژیاننامە · ' + chCount + ' بەش · کوردی و عەرەبی')) +
       '</div></div><div style="display:flex;gap:6px">' +
-      (state.view !== 'home' ? '<button type="button" class="sr-btn" data-act="back">‹ گەڕانەوە</button>' : '') +
+      ((state.view !== 'home' && state.view !== 'lib') ? '<button type="button" class="sr-btn" data-act="back">‹ گەڕانەوە</button>' : '') +
       '<button type="button" class="sr-btn" data-act="bm">★</button>' +
       '<button type="button" class="sr-btn" data-act="home">بەشەکان</button></div></div>';
 
-    var body = '<div class="sr-body">';
+    var tabsH = '';
+    if (state.view === 'home' || state.view === 'lib' || state.view === 'book') {
+      var cur = state.view === 'home' ? 'topics' : 'books';
+      tabsH = '<div class="sr-tabs">' + [['topics', '📑', 'بابەتەکان'], ['books', '📚', 'کتێبەکان'], ['ai', '🤖', 'سیرەی AI']].map(function (t) {
+        return '<button type="button" class="sr-tab' + (cur === t[0] ? ' on' : '') + '" data-act="tab" data-tab="' + t[0] + '"><span>' + t[1] + '</span>' + t[2] + '</button>';
+      }).join('') + '</div>';
+    }
+    var body = tabsH + '<div class="sr-body">';
     if (state.view === 'detail' && state.chapter) {
       var c = state.chapter;
       body += '<div class="sr-card" style="cursor:default"><b>' + esc(c.ku) + '</b><small>' + esc(c.ar) + '</small>';
@@ -217,7 +225,6 @@
       body += renderBookDetail();
     } else {
       body += '<div class="sr-home-grid">';
-      body += '<div class="sr-home-tile" data-act="gotoLib"><span>📚</span><b>کتێبە کلاسیکییەکان</b><small>' + BOOKS.length + ' کتێب</small></div>';
       body += '</div>';
       body += '<div class="sr-search"><input id="srQ" type="search" placeholder="گەڕان لە بەشەکان..." value="' + esc(state.query) + '"><button type="button" data-act="searchGo">گەڕان</button></div>';
       body += '<div class="sr-chips"><button type="button" class="sr-chip' + (state.period === 'all' ? ' on' : '') + '" data-period="all">هەموو</button>';
@@ -254,6 +261,11 @@
       if (sv) sv.classList.remove('active');
       if (typeof showView === 'function') showView('startScreen', 'بەشەکان');
       return;
+    }
+    if (act === 'tab') {
+      var tb = el.getAttribute('data-tab');
+      if (tb === 'ai') { if (typeof window.enterSiraAi === 'function') window.enterSiraAi(); return; }
+      state.view = tb === 'books' ? 'lib' : 'home'; state.chapter = null; state.bookId = null; render(); return;
     }
     if (act === 'back') {
       if (state.view === 'book') { state.view = 'lib'; state.bookId = null; }
