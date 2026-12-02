@@ -1,7 +1,7 @@
-/* seerah.js v8 — سیرە + کتێبخانەی کلاسیکی (داگرتن / نیشانە / سڕینەوە) */
+/* seerah.js v12 — سیرە + باسی درێژی کوردی لەسەر هەر بابەتێک */
 (function () {
-  if (window.__seerahV7) return;
-  window.__seerahV7 = true;
+  if (window.__seerahV12) return;
+  window.__seerahV12 = true;
 
   var BM_KEY = 'seerah_bm_v2';
   var LIB_KEY = 'seerah_lib_saved_v1';
@@ -20,20 +20,32 @@
 
   window.__SEERAH_BOOKS = BOOKS; window.__SEERAH_STATE = state;
   function data() {
-    var d = window.__SEERAH_DATA || { periods: [], chapters: [] };
-    if (window.__SEERAH_DATA_P2 && window.__SEERAH_DATA_P2.chapters) {
-      d.chapters = (d.chapters || []).concat(window.__SEERAH_DATA_P2.chapters);
+    var base = window.__SEERAH_DATA || { periods: [], chapters: [] };
+    var chapters = (base.chapters || []).slice();
+    [window.__SEERAH_DATA_P2, window.__SEERAH_DATA_P3, window.__SEERAH_DATA_P4, window.__SEERAH_DATA_P5].forEach(function (p) {
+      if (p && p.chapters && p.chapters.length) chapters = chapters.concat(p.chapters);
+    });
+    var long = {};
+    [window.__SEERAH_KU_L1, window.__SEERAH_KU_L2, window.__SEERAH_KU_L3, window.__SEERAH_KU_L4, window.__SEERAH_KU_L5].forEach(function (o) {
+      if (!o) return;
+      for (var k in o) if (o[k]) long[k] = o[k];
+    });
+    if (Object.keys(long).length) {
+      chapters = chapters.map(function (c) {
+        if (!long[c.id]) return c;
+        var n = {};
+        for (var k in c) n[k] = c[k];
+        n.ku_body = long[c.id];
+        return n;
+      });
     }
-    if (window.__SEERAH_DATA_P3 && window.__SEERAH_DATA_P3.chapters) {
-      d.chapters = (d.chapters || []).concat(window.__SEERAH_DATA_P3.chapters);
-    }
-    return d;
+    return { periods: base.periods || [], chapters: chapters };
   }
   function bookmarks() {
     try { var a = JSON.parse(localStorage.getItem(BM_KEY) || '[]'); return Array.isArray(a) ? a : []; }
     catch (e) { return []; }
   }
-  function saveBm(arr) { try { localStorage.setItem(BM_KEY, JSON.stringify(arr.slice(0, 80))); } catch (e) {} }
+  function saveBm(arr) { try { localStorage.setItem(BM_KEY, JSON.stringify(arr.slice(0, 200))); } catch (e) {} }
   function isBm(id) { return bookmarks().indexOf(id) >= 0; }
   function toggleBm(id) {
     var a = bookmarks(); var i = a.indexOf(id);
@@ -192,7 +204,7 @@
     var d = data();
     var chCount = (d.chapters || []).filter(function (c) { return c.period !== 'books'; }).length;
     var head = '<div class="sr-head"><div><h2>☪ ' + esc(title()) + '</h2><div class="sr-sub">' +
-      (state.view === 'lib' || state.view === 'book' ? (BOOKS.length + ' کتێب · داگرتنی ئۆفلاین') : ('ژیاننامە · ' + chCount + ' بەش · کوردی و عەرەبی')) +
+      (state.view === 'lib' || state.view === 'book' ? (BOOKS.length + ' کتێب · داگرتنی ئۆفلاین') : ('ژیاننامە · ' + chCount + ' بەش · بە درێژی')) +
       '</div></div><div style="display:flex;gap:6px">' +
       ((state.view !== 'home' && state.view !== 'lib') ? '<button type="button" class="sr-btn" data-act="back">‹ گەڕانەوە</button>' : '') +
       '<button type="button" class="sr-btn" data-act="bm">★</button>' +
@@ -236,7 +248,7 @@
       body += '<div class="sr-stat">' + list.length + ' بەش</div>';
       if (!list.length) body += '<div class="sr-empty">هیچ بەشێک نەدۆزرایەوە</div>';
       list.forEach(function (c) {
-        var preview = (c.ku_body || '').slice(0, 90);
+        var preview = (c.ku_body || '').replace(/\s+/g, ' ').slice(0, 160);
         body += '<div class="sr-card" data-ch="' + esc(c.id) + '"><b>' + esc(c.ku) + '</b><small>' + esc(c.ar) + '</small>';
         if (preview) body += '<div style="font-size:12px;color:#5a6a8a;margin-top:6px;line-height:1.5">' + esc(preview) + '…</div>';
         body += '</div>';
